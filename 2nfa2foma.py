@@ -34,6 +34,17 @@
 
 ## -MH20150424
 
+## Updated (Python 3), with two fixes found while building an interactive demo:
+##  1. Algorithms 2 and 3 now constrain stay (S) moves, condition (2iii):
+##     a move into p that stays needs p as a source in the same position.
+##  2. Algorithm 3: Insert inserts whole moves (p q D) or halting pairs (q q)
+##     rather than single symbols of Gamma. Inserting single symbols lets a
+##     deletion splice pieces of two neighbouring triplets into a different
+##     move (e.g. 01S12R20S minus 0 1 S 1 R 0 leaves 22S), which can wrongly
+##     discard the only encoding of an accepted word.
+
+## -MH 20261120
+
 import fileinput, getopt, sys
 
 options, remainder = getopt.gnu_getopt(sys.argv[1:], 'a:', ['algorithm'])
@@ -44,7 +55,7 @@ for opt, arg in options:
         algorithm = int(arg)
 
 
-lines = [line.strip() for line in iter(lambda: sys.stdin.readline().decode('utf-8'), '')]
+lines = [line.strip() for line in sys.stdin]
 
 # Read input in AT&T format #
 
@@ -88,11 +99,11 @@ for s in statelist:
 def esc(s):
     return s.replace('0', '%0');
 
-output = u''
+output = ''
 
 output += 'def A  [' + '|'.join(esc(str(s)) for s in symbollist) + '] ; # Alphabet\n'
 output += 'def Q  [' + '|'.join(esc(str(s)) for s in statelist) + '] ;  # States\n'
-output += 'def h(X)  [X .o. \A -> 0].2;           # The homomorphism\n'
+output += 'def h(X)  [X .o. \\A -> 0].2;           # The homomorphism\n'
 
 # Transitions #
 
@@ -135,15 +146,17 @@ slist = []
 for s in statelist:
     if algorithm == 1:
         if s == 0:
-            slist.append("[ {0} Q => _ $.A {0} L , {0} R $.A _ , _ \A* {0} S , {0} S \A* _ , .#. _ ]".format(esc(str(s))))
+            slist.append("[ {0} Q => _ $.A {0} L , {0} R $.A _ , _ \\A* {0} S , {0} S \\A* _ , .#. _ ]".format(esc(str(s))))
         else:
-            slist.append("[ {0} Q => _ $.A {0} L , {0} R $.A _ , _ \A* {0} S , {0} S \A* _ ]".format(esc(str(s))))
+            slist.append("[ {0} Q => _ $.A {0} L , {0} R $.A _ , _ \\A* {0} S , {0} S \\A* _ ]".format(esc(str(s))))
     if algorithm == 2:
         slist.append(" [ {0} R => _ $.A {0} Q ] ".format(esc(str(s))))
-        slist.append(" [ {0} L => {0} Q $.A _ , .#. \A* _ ] ".format(esc(str(s))))
+        slist.append(" [ {0} L => {0} Q $.A _ , .#. \\A* _ ] ".format(esc(str(s))))
+        slist.append(" [ {0} S => {0} Q \\A* _ , _ \\A* {0} Q , {0} _ ] ".format(esc(str(s))))
     if algorithm == 3:
         slist.append(" [ {0} R => _ $.A {0} Q ] ".format(esc(str(s))))
         slist.append(" [ {0} L => {0} Q $.A _ ] ".format(esc(str(s))))
+        slist.append(" [ {0} S => {0} Q \\A* _ , _ \\A* {0} Q , {0} _ ] ".format(esc(str(s))))
 
 output += " & ".join(slist) + ";\n"
 
@@ -153,7 +166,8 @@ if algorithm == 1:
 if algorithm == 2:
     output += 'regex A* - h(L);\n'
 if algorithm == 3:
-    output += 'def Insert(Z) [Z .o. [?* [0:\A]+ ?*]+ .o. Lbase].2;\n'
+    # \\[A|Q] is any symbol outside Sigma and Q, i.e. a direction.
+    output += 'def Insert(Z) [Z .o. [?* [0 .x. [Q Q (\\[A|Q])]]+ ?*]+ .o. Lbase].2;\n'
     output += 'regex h([L - Insert(L)] & [?* Q Q]);\n'
 
-print output.encode('utf-8'),
+print(output, end='')
