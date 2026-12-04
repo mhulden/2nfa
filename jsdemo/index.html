@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two-Way to One-Way Automata</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>From two-way to one-way finite automata</h1>
+    <p class="sub">An interactive companion to <em>From Two-Way to One-Way Finite Automata — Three Regular Expression-Based Methods</em> (Hulden, CIAA 2015): encode computations as strings, check them with regular expressions, erase the annotations.</p>
+  </div>
+  <nav class="mode">
+    <button id="mode-intro" class="tab active" type="button">Introduction</button>
+    <button id="mode-m1" class="tab" type="button">Method 1</button>
+    <button id="mode-m1p" class="tab" type="button" title="Not in the paper: added after publication">Method 1′</button>
+    <button id="mode-m2" class="tab" type="button">Method 2</button>
+    <button id="mode-m3" class="tab" type="button">Method 3</button>
+    <button id="mode-pg" class="tab" type="button">Playground</button>
+  </nav>
+</header>
+
+<section class="panel controls deck-only">
+  <div class="buttons">
+    <button id="b-first" type="button" title="First step (Home)">⏮</button>
+    <button id="b-prev" type="button" title="Previous step (←)">◀</button>
+    <button id="b-play" type="button" title="Play this slide (space)">▶ Play</button>
+    <button id="b-next" type="button" title="Next step (→)">▶</button>
+    <button id="b-last" type="button" title="Last step (End)">⏭</button>
+    <input id="scrub" type="range" min="0" value="0" aria-label="Step">
+    <span id="counter" class="counter"></span>
+  </div>
+  <div id="phase" class="phase"></div>
+</section>
+
+<section id="deck-intro" class="deck" hidden></section>
+<section id="deck-m1" class="deck" hidden></section>
+<section id="deck-m1p" class="deck" hidden></section>
+<section id="deck-m2" class="deck" hidden></section>
+<section id="deck-m3" class="deck" hidden></section>
+<section id="playground" hidden></section>
+
+<footer class="foot">
+  <span>Keyboard: ← → step, Shift+← → jump a slide, space plays the current slide.</span>
+  <span>Reference implementation: <a href="https://github.com/mhulden/2nfa">github.com/mhulden/2nfa</a></span>
+</footer>
+
+<script type="module" src="main.js"></script>
+</body>
+</html>

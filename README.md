@@ -4,6 +4,12 @@ This is a rudimentary reference implementation of the three algorithms for conve
 
 Hulden, M. (2015). From Two-Way to One-Way Finite Automata - Three Regular Expression-Based Methods. In Drewes, F., editor, *Implementation and Application of Automata, 20th International Conference, CIAA 2015, Umeå, Sweden*. Volume 9223 of Lecture Notes in Computer Science, pages 176-187. Springer-Verlag.[_[link]_](http://link.springer.com/chapter/10.1007%2F978-3-319-22360-5_15)
 
+## Interactive demo
+
+Explore the methods in the [browser demo](https://mhulden.github.io/2nfa/), or [run it locally](jsdemo/README.md#running-it).
+
+<a href="https://mhulden.github.io/2nfa/"><img src="screenshot.png" alt="Screenshot of the interactive demo" width="50%"></a>
+
 ## Usage
 
 The script reads from STDIN and outputs a foma/xfst script to STDOUT. The -a flag controls which algorithm to use: 1, 2, or 3 (see paper). Algorithm 1 handles only 2DFA but is the most efficient conversion while algorithms 2 and 3 handle 2NFA as well.
