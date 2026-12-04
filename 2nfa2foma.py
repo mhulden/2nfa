@@ -6,9 +6,11 @@
 
 ## Usage:
 ## Reads from STDIN and outputs a foma/xfst script to stdout
-## the -a flag controls which algorithm to use (1,2, or 3).
+## the -a flag controls which algorithm to use (1, 2, 3, or 4).
 ## 1 handles only 2DFA but is the most efficient conversion while
 ## 2,3 handle 2NFA as well.
+## 4 (added after publication) is algorithm 1 plus the condition that each
+## state is the source of at most one move in each position; it handles 2NFA.
 
 ## See: Hulden, M. (2015). From Two-Way to One-Way Finite Automata - Three Regular Expression-Based Methods. In Drewes, F., editor, Implementation and Application of Automata, 20th International Conference, CIAA 2015, Umeå, Sweden. Volume 9223 of Lecture Notes in Computer Science, pages 176-187. Springer-Verlag, 2015.
 
@@ -34,16 +36,21 @@
 
 ## -MH20150424
 
-## Updated (Python 3), with two fixes found while building an interactive demo:
+## Updated (Python 3), with two fixes found while building the interactive demo:
 ##  1. Algorithms 2 and 3 now constrain stay (S) moves, condition (2iii):
 ##     a move into p that stays needs p as a source in the same position.
 ##  2. Algorithm 3: Insert inserts whole moves (p q D) or halting pairs (q q)
 ##     rather than single symbols of Gamma. Inserting single symbols lets a
 ##     deletion splice pieces of two neighbouring triplets into a different
 ##     move (e.g. 01S12R20S minus 0 1 S 1 R 0 leaves 22S), which can wrongly
-##     discard the only encoding of an accepted word.
-
-## -MH 20261120
+##     discard the only encoding of an accepted word. See example_stay.att.
+## And one addition:
+##  3. Algorithm 4 (Method 1' in the interactive demo): algorithm 1's
+##     licensing plus "at most one move from each state in each position".
+##     Following licenses back from the halting pair can then never cycle
+##     (a repeated configuration would force the halting pair to have a
+##     move), so it reaches the start even for a 2NFA. One determinization,
+##     no complement, no Insert.
 
 import fileinput, getopt, sys
 
@@ -109,7 +116,7 @@ output += 'def h(X)  [X .o. \\A -> 0].2;           # The homomorphism\n'
 
 for sym in symbollist:
     output += 'def T' + sym + '  '
-    if algorithm == 1:
+    if algorithm in (1, 4):
         output += '|'.join('{0} {1} {2}'.format(esc(str(state)), esc(str(source)), esc(str(target))) for state in statelist for source, target in trans[state].get(sym, [])) + ' '
     elif algorithm == 3:
         output += ' '.join('({0} {1} {2})'.format(esc(str(state)), esc(str(source)), esc(str(target))) for state in statelist for source, target in trans[state].get(sym, [])) + ' '
@@ -126,7 +133,7 @@ for sym in symbollist:
 
 # Ending #
 output += "def Tend "
-if algorithm == 1:
+if algorithm in (1, 4):
     output += '[' + '|'.join('{0} {0}'.format(esc(str(q))) for q in finals) + '];\n'
 if algorithm == 2:
     output += '[' + ' '.join('({0} {0} C)'.format(esc(str(q))) for q in set(statelist) - set(finals)) + '];\n'
@@ -134,7 +141,7 @@ if algorithm == 3:
     output += '[' + ' '.join('({0} {0})'.format(esc(str(q))) for q in finals) + '];\n'
 
 # L_base (the basic structure) #
-if algorithm == 1:
+if algorithm in (1, 4):
     output += 'def Lbase [' + '|'.join('T{0}+ {0}'.format(str(s)) for s in symbollist) + ']* Tend;\n'
 else:
     output += 'def Lbase [' + '|'.join('T{0} {0}'.format(str(s)) for s in symbollist) + ']* (Tend) & [%0 ?*];\n'
@@ -144,11 +151,14 @@ else:
 output += "def L  Lbase & "
 slist = []
 for s in statelist:
-    if algorithm == 1:
+    if algorithm in (1, 4):
         if s == 0:
             slist.append("[ {0} Q => _ $.A {0} L , {0} R $.A _ , _ \\A* {0} S , {0} S \\A* _ , .#. _ ]".format(esc(str(s))))
         else:
             slist.append("[ {0} Q => _ $.A {0} L , {0} R $.A _ , _ \\A* {0} S , {0} S \\A* _ ]".format(esc(str(s))))
+    if algorithm == 4:
+        # At most one move from s in each position (\\[A|Q] is a direction).
+        slist.append("~[?* {0} Q \\[A|Q] \\A* {0} Q \\[A|Q] ?*]".format(esc(str(s))))
     if algorithm == 2:
         slist.append(" [ {0} R => _ $.A {0} Q ] ".format(esc(str(s))))
         slist.append(" [ {0} L => {0} Q $.A _ , .#. \\A* _ ] ".format(esc(str(s))))
@@ -161,7 +171,7 @@ for s in statelist:
 output += " & ".join(slist) + ";\n"
 
 
-if algorithm == 1:
+if algorithm in (1, 4):
     output += 'regex h(L);\n'
 if algorithm == 2:
     output += 'regex A* - h(L);\n'
